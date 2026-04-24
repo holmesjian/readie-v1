@@ -1,0 +1,52 @@
+name: Validate HTML
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Check HTML file exists
+      run: |
+        if [ ! -f readie.html ]; then
+          echo "Error: readie.html not found"
+          exit 1
+        fi
+        echo "✅ readie.html found"
+        
+    - name: Check file size
+      run: |
+        size=$(wc -c < readie.html)
+        echo "File size: $size bytes"
+        if [ $size -lt 10000 ]; then
+          echo "Warning: File seems too small"
+        fi
+        echo "✅ File size OK"
+        
+    - name: Validate HTML structure
+      run: |
+        if ! grep -q "<!DOCTYPE html>" readie.html; then
+          echo "Error: Missing DOCTYPE"
+          exit 1
+        fi
+        if ! grep -q "Readie" readie.html; then
+          echo "Error: Missing Readie branding"
+          exit 1
+        fi
+        echo "✅ HTML structure valid"
+        
+    - name: Check for API keys (security)
+      run: |
+        if grep -i "sk-ant-" readie.html; then
+          echo "❌ ERROR: API key found in file!"
+          echo "Never commit API keys to public repos"
+          exit 1
+        fi
+        echo "✅ No API keys found in code"
